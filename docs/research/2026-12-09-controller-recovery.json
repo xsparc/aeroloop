@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "f60372d9480a1930d7034d5ce58b28f38308923a",
+  "scanned_at": "2026-12-09",
+  "coverage": ["latest default branch", "PR and issue history", "roadmap", "native and Python controller", "CI", "governance review"],
+  "findings": [{
+    "finding": "Python-side sample rejection preserves native integral state, unlike the C++ rejection path.",
+    "source_event_date": "2026-12-09",
+    "citations": ["src/aeroloop/controller.py", "firmware/control_core/rate_pid.hpp", "docs/evidence/controller-recovery.md"],
+    "confidence": "high",
+    "relevance": "The bridge drives every CPU and native-controller simulation.",
+    "direction_alignment": "Strengthens the core simulation execution boundary before additional physics studies.",
+    "opportunity_or_risk": "Stale integral effort survives malformed feedback and affects recovery.",
+    "engineering_cost": "Explicit ABI reset, consistent validation/reset handling, real shared-library and ctypes regressions, Windows CI.",
+    "disposition": "implement",
+    "roadmap_delta": "AL-030 controller recovery; planned contact-geometry isolation remains next physics work.",
+    "verification_needed": "Prime integral, reject invalid data, independently verify zero recovery; native/Linux/Windows and full CPU/replay regression gates."
+  }],
+  "overall_recommendation": "Repair rejection recovery and refresh the verification foundation before new simulation claims.",
+  "evidence_gaps": ["No fresh Isaac experiment or physical flight qualification is claimed."]
+}
