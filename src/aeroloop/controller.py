@@ -3,7 +3,7 @@ import ctypes
 import os
 import sys
 from pathlib import Path
-from .contracts import ValidationError
+from .contracts import ValidationError, finite
 from .frames import vector
 
 
@@ -24,6 +24,11 @@ class RateController:
         self.lib.al_rate_create.restype = ctypes.c_void_p
         self.lib.al_rate_destroy.argtypes = [ctypes.c_void_p]
         self.lib.al_rate_destroy.restype = None
+        try:
+            self.lib.al_rate_reset.argtypes = [ctypes.c_void_p]
+            self.lib.al_rate_reset.restype = None
+        except AttributeError as error:
+            raise ValidationError("native controller is outdated; rebuild with CMake") from error
         pointer = ctypes.POINTER(ctypes.c_double)
         self.lib.al_rate_step.argtypes = [ctypes.c_void_p, pointer, pointer, pointer,
                                          ctypes.POINTER(ctypes.c_uint), ctypes.c_double, ctypes.c_int, pointer]
@@ -35,15 +40,31 @@ class RateController:
     def step(self, rate, setpoint, acceleration, dt, saturation=(0, 0, 0), armed=True):
         if not self.handle:
             raise ValidationError("controller is closed")
-        if len(saturation) != 3 or any(type(v) is not int or v not in range(4) for v in saturation):
-            raise ValidationError("invalid saturation feedback")
-        array = ctypes.c_double * 3
-        result = array()
-        ok = self.lib.al_rate_step(self.handle, array(*vector(rate)), array(*vector(setpoint)),
-                                   array(*vector(acceleration)), (ctypes.c_uint * 3)(*saturation), dt, int(armed), result)
-        if not ok:
-            raise ValidationError("native controller rejected input")
+        try:
+            if (not isinstance(saturation, (tuple, list)) or len(saturation) != 3 or
+                    any(type(v) is not int or v not in range(4) for v in saturation)):
+                raise ValidationError("invalid saturation feedback")
+            if not finite(dt) or type(armed) is not bool:
+                raise ValidationError("invalid interval or armed flag")
+            array = ctypes.c_double * 3
+            result = array()
+            ok = self.lib.al_rate_step(self.handle, array(*vector(rate)), array(*vector(setpoint)),
+                                       array(*vector(acceleration)), (ctypes.c_uint * 3)(*saturation),
+                                       float(dt), int(armed), result)
+            if not ok:
+                raise ValidationError("native controller rejected input")
+        except (ValueError, TypeError, OverflowError) as error:
+            self.reset()
+            if isinstance(error, ValidationError):
+                raise
+            raise ValidationError("invalid rate controller input") from error
         return tuple(result)
+
+    def reset(self):
+        """Discard accumulated effort before the next accepted control sample."""
+        if not self.handle:
+            raise ValidationError("controller is closed")
+        self.lib.al_rate_reset(self.handle)
 
     def close(self):
         if self.handle:

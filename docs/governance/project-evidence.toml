@@ -6,8 +6,8 @@ source_priority = ["docs/architecture/overview.md", "docs/roadmap/implementation
 dhf_is_authoritative = false
 
 [review]
-last_reviewed = "2026-10-11"
-review_due = "2026-10-27"
+last_reviewed = "2026-12-09"
+review_due = "2027-01-09"
 
 [[objectives]]
 id = "OBJ-MVP"
@@ -769,3 +769,25 @@ observed_on = "2026-10-11"
 reviewed_on = "2026-10-11"
 review_due = "2026-11-10"
 decision_ref = "docs/architecture/decisions/026-contact-liftoff-probe.md"
+
+[[requirements]]
+id = "REQ-CONTROLLER-RECOVERY"
+statement = "Rejected control samples clear accumulated native effort before recovery."
+status = "implemented"
+objective_ids = ["OBJ-MVP"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/027-controller-rejection-recovery.md"]
+implementation_refs = ["src/aeroloop/controller.py", "firmware/control_core/rate_api.h", "firmware/control_core/rate_api.cpp"]
+verification_refs = ["tests/test_controller_recovery.py", "tests/cpp/rate_api_tests.cpp", ".github/workflows/ci.yml"]
+validation_refs = ["docs/evidence/controller-recovery.md"]
+risk_refs = ["SECURITY.md", "docs/compatibility.md"]
+
+[[work_items]]
+id = "AL-030"
+title = "Consistent native and Python controller rejection recovery"
+status = "verified"
+requirement_ids = ["REQ-CONTROLLER-RECOVERY", "REQ-FOUNDATION"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-09-complete-portfolio-development"
+acceptance_refs = ["docs/architecture/decisions/027-controller-rejection-recovery.md"]
+evidence_refs = ["docs/evidence/controller-recovery.md", "docs/research/2026-12-09-controller-recovery.json"]

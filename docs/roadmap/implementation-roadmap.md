@@ -278,3 +278,12 @@ placement, normals and angular momentum as well as translational balance before
 attributing the anomaly to a solver or selecting a change. Preserve defaults,
 the rejected full flight, original mission gates and open AL-010. No numerical
 convergence or calibrated-airframe claim follows from these short probes.
+
+### AL-030: controller rejection recovery (in review)
+
+The December portfolio audit reproduced stale integral effort after Python-side
+rejection. [ADR 027](../architecture/decisions/027-controller-rejection-recovery.md)
+aligns Python and C ABI reset behavior, tests actual shared-library recovery, and
+adds Windows native CI. [Evidence](../evidence/controller-recovery.md) records the
+CPU verification scope. The contact-geometry isolation study remains the next
+physics experiment; its findings and AL-010 are not changed by this repair.
