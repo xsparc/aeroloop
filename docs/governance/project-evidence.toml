@@ -6,8 +6,8 @@ source_priority = ["docs/architecture/overview.md", "docs/roadmap/implementation
 dhf_is_authoritative = false
 
 [review]
-last_reviewed = "2026-10-11"
-review_due = "2026-10-27"
+last_reviewed = "2026-12-12"
+review_due = "2027-01-12"
 
 [[objectives]]
 id = "OBJ-MVP"
@@ -769,3 +769,13 @@ observed_on = "2026-10-11"
 reviewed_on = "2026-10-11"
 review_due = "2026-11-10"
 decision_ref = "docs/architecture/decisions/026-contact-liftoff-probe.md"
+
+[[work_items]]
+id = "AL-REPLAY-PEAKS"
+title = "Navigate the peak tracking error and tilt of verified display samples"
+status = "in-progress"
+requirement_ids = ["REQ-REUSABLE-REPLAY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-12-portfolio-sweep"
+acceptance_refs = ["web/replay/README.md"]
+evidence_refs = ["web/replay/tests/contracts.test.mjs", "web/replay/tests/browser/replay.spec.mjs"]
