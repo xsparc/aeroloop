@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from "three";
 import { renderToString } from "react-dom/server";
 import { createElement } from "react";
 import {
+  displayPeaks,
   enuToView,
   sampleAt,
   slerp,
@@ -494,4 +495,19 @@ test("turbulent contact replay requires both evidence families and mission-speci
       validateRecording(entry, f.replay, f.manifest, f.metrics, f.events),
     );
   }
+});
+
+test("peak navigation respects target, measurement endpoints, ties and missing captures", () => {
+  const track = [
+    { ...samples[0], position_m: [90, 0, 0] },
+    { ...samples[1], position_m: [3, 5, 1] },
+    { ...samples[1], time_s: 2, position_m: [3, 5, 1], quaternion_wxyz: [0, 1, 0, 0] },
+    { ...samples[1], time_s: 3, position_m: [99, 5, 1] },
+  ];
+  assert.deepEqual(displayPeaks(track, [1, 2]), {
+    position: 5, positionTime: 1, tiltTime: 2, tilt: 180,
+  });
+  assert.equal(displayPeaks(track, [0.2, 0.8]), null);
+  assert.equal(displayPeaks([], [0, 1]), null);
+  assert.equal(displayPeaks(samples, [0, 0]).positionTime, 0);
 });

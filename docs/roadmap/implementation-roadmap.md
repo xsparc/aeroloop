@@ -278,3 +278,11 @@ placement, normals and angular momentum as well as translational balance before
 attributing the anomaly to a solver or selecting a change. Preserve defaults,
 the rejected full flight, original mission gates and open AL-010. No numerical
 convergence or calibrated-airframe claim follows from these short probes.
+
+## Recorded replay review
+
+The display peak controls pause at the earliest measured maximum for the
+selected recording's tracking error and tilt within its measurement window.
+See the [viewer contract](../../web/replay/README.md). The December evidence
+review covers registry references and CPU replay. Historical Isaac studies
+and their review dates remain separate.
