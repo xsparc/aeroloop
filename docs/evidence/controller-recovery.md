@@ -46,3 +46,8 @@ its traceability deadline and does not renew the individual historical research
 records or resolve the open contact/yaw findings.
 
 [Decision](../architecture/decisions/027-controller-rejection-recovery.md).
+
+The two-handle regression primes independent native instances, rejects two
+successive time steps on one instance and checks both next outputs. The
+affected instance returns to zero and can accumulate fresh effort. The
+other retains its original effort throughout. This covers simulation only.

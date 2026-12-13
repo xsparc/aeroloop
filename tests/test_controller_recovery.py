@@ -44,3 +44,15 @@ class ControllerRecoveryTests(unittest.TestCase):
         first.close()
         with self.assertRaises(ValidationError):
             first.reset()
+
+    def test_rejections_only_clear_the_affected_native_handle(self):
+        zero = (0, 0, 0)
+        with RateController() as first, RateController() as second:
+            self.prime(first)
+            self.prime(second)
+            for bad_dt in (float("nan"), .021):
+                with self.assertRaises(ValidationError):
+                    first.step(zero, zero, zero, bad_dt)
+            self.assertEqual(first.step(zero, zero, zero, .005), zero)
+            self.assertAlmostEqual(second.step(zero, zero, zero, .005)[0], .05)
+            self.prime(first)

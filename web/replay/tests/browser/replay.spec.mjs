@@ -401,3 +401,22 @@ test("turbulent contact mission keeps wind visible through descent and motor-off
     .screenshot({ path: "test-results/wind-mission-landed.png" });
   expect(errors).toEqual([]);
 });
+
+test("jump to the measured peak of a newly selected flight and pause", async ({ page }) => {
+  await start(page);
+  await page.getByLabel("Experiment").selectOption("1");
+  await expect(page.getByRole("button", { name: eventLabel(eventOne) })).toBeVisible();
+  const read = (name) => JSON.parse(fs.readFileSync(
+    new URL(`../../public${demo.baseUrl}${index.runs[1].run_id}/${name}.json`, import.meta.url),
+  ));
+  const [lo, hi] = read("metrics").measurement_window_s;
+  const inWindow = read("replay").samples.filter(s => s.time_s >= lo && s.time_s <= hi);
+  const error = s => Math.hypot(...s.position_m.map((x, i) => x - s.target_m[i]));
+  const peak = inWindow.reduce((best, s) => error(s) > error(best) ? s : best);
+  await page.getByRole("button", { name: "Play replay", exact: true }).click();
+  const group = page.getByRole("group", { name: "Measurement window peaks" });
+  await group.getByRole("button", { name: /^Position error/ }).click();
+  await expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext", `${peak.time_s.toFixed(2)} seconds`);
+  await expect(page.getByRole("button", { name: "Play replay", exact: true })).toBeVisible();
+  await group.getByRole("button", { name: /^Tilt/ }).click();
+});

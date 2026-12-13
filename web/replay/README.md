@@ -133,3 +133,12 @@ acceleration accounting, radial diagnostics, a nine-seed comparison and full-rat
 review exports. See [operator guidance](../../docs/landing-response-lab.md).
 After `npm run build`, `node tools/response_report.mjs` from the repository root
 reproduces numeric reports from an explicitly pinned bundle.
+
+## Inspect the worst recorded attitude and tracking error
+
+After selecting a flight, use the position error or tilt button to pause at
+the earliest maximum in its inclusive measurement window. The buttons use
+the selected flight's verified display captures, including its changing
+target. They disappear if the window contains no capture. Full-rate metrics
+may include larger excursions between display captures. The optional reference
+flight follows the same cursor and does not determine either peak.

@@ -287,3 +287,11 @@ aligns Python and C ABI reset behavior, tests actual shared-library recovery, an
 adds Windows native CI. [Evidence](../evidence/controller-recovery.md) records the
 CPU verification scope. The contact-geometry isolation study remains the next
 physics experiment; its findings and AL-010 are not changed by this repair.
+
+## Recorded replay review
+
+The display peak controls pause at the earliest measured maximum for the
+selected recording's tracking error and tilt within its measurement window.
+See the [viewer contract](../../web/replay/README.md). The December evidence
+review covers registry references and CPU replay. Historical Isaac studies
+and their review dates remain separate.

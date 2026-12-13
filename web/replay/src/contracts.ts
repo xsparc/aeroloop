@@ -558,3 +558,22 @@ export function validateWindPair(held: Recording, reference: Recording) {
   );
   return reference;
 }
+
+// Use measured display captures only. Keep the first capture on exact ties.
+export function displayPeaks(samples: Sample[], [start, end]: [number, number]) {
+  let position = -1, tilt = -1, positionTime = 0, tiltTime = 0;
+  for (const sample of samples) {
+    if (sample.time_s < start || sample.time_s > end) continue;
+    const error = Math.hypot(...sample.position_m.map((v, i) => v - sample.target_m[i]));
+    const angle = tiltDegrees(sample.quaternion_wxyz);
+    if (error > position) {
+      position = error;
+      positionTime = sample.time_s;
+    }
+    if (angle > tilt) {
+      tilt = angle;
+      tiltTime = sample.time_s;
+    }
+  }
+  return position < 0 ? null : { position, positionTime, tilt, tiltTime };
+}

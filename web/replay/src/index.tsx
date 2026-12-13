@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  displayPeaks,
   sampleAt,
   tiltDegrees,
   validateWindPair,
@@ -241,6 +242,7 @@ export function ReplayViewer({
     const max = Math.max(0.01, ...errors, ...referenceErrors) * 1.1;
     return {
       max,
+      peaks: displayPeaks(recording.samples, recording.metrics.measurement_window_s),
       referencePoints: reference?.samples
         .map(
           (s, i) =>
@@ -698,6 +700,17 @@ export function ReplayViewer({
             ).toFixed(3)}{" "}
             m from target.
           </p>
+        </div>
+      )}
+      {plot?.peaks && (
+        <div className="al-controls" role="group" aria-label="Measurement window peaks">
+          <span>Jump to a peak in the selected flight’s display samples</span>
+          <button type="button" onClick={() => seek(plot.peaks!.positionTime)}>
+            Position error {plot.peaks.position.toPrecision(4)} m at {plot.peaks.positionTime.toFixed(3)} s
+          </button>
+          <button type="button" onClick={() => seek(plot.peaks!.tiltTime)}>
+            Tilt {plot.peaks.tilt.toFixed(2)}° at {plot.peaks.tiltTime.toFixed(3)} s
+          </button>
         </div>
       )}
       <div className="al-controls" aria-label="Recorded events">
