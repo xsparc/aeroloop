@@ -188,3 +188,12 @@ compare timestep, external-force integration and repeatability. The 3D workspace
 shows contact points, friction anchors, signed normals, momentum balance and
 reported points outside the collider. This is diagnostic evidence; the original
 flight rejection remains in force.
+
+### Reading tracking error in the static viewer
+
+The summary reports time-weighted RMS target error over the displayed
+replay interval. It integrates the squared distance along each linear
+position segment while holding the earlier target until its next step.
+This makes irregular sample spacing explicit. Use the separate recorded
+full-resolution measurement window for controller comparisons. Display
+samples can omit fast movement.

@@ -19,6 +19,25 @@ export function sampleAt(samples, time) {
   return {position: a.position_m.map((v,i) => v+(b.position_m[i]-v)*mix), target: a.target_m, index: low};
 }
 const distance = (a,b) => Math.hypot(...a.map((v,i)=>v-b[i]));
+// Integrate squared distance for the same piecewise-linear path and held
+// target used by sampleAt. A step belongs to the following interval.
+export function replayRms(samples) {
+  if (samples.length < 2) throw Error("Insufficient replay samples");
+  let integral = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i-1], b = samples[i];
+    const dt = b.time_s - a.time_s;
+    if (!(dt > 0)) throw Error("Invalid replay interval");
+    for (let axis = 0; axis < 3; axis++) {
+      const start = a.position_m[axis] - a.target_m[axis];
+      const end = b.position_m[axis] - a.target_m[axis];
+      integral += dt * (start*start + start*end + end*end) / 3;
+    }
+  }
+  const rms = Math.sqrt(integral / (samples.at(-1).time_s - samples[0].time_s));
+  if (!Number.isFinite(rms)) throw Error("Replay distance out of range");
+  return rms;
+}
 const project = ([e,n,u]) => [400+100*e+75*n, 335+22*e-40*n-100*u];
 
 async function start() {
@@ -76,7 +95,8 @@ async function start() {
     $("revision").textContent = `${manifest.source_commit.slice(0,8)}${manifest.source_dirty ? " + changes" : ""}`;
     $("message").textContent = flight ? "Checksums verified · Isaac PhysX quadrotor" : "Checksums verified · CPU simulation";
     $("record-link").href = `${entry.run_id}/manifest.json`;
-    $("summary").textContent = `${entry.scenario.replaceAll("-"," ")}, seed ${manifest.seed}: ${manifest.status}. ${runMetrics.samples.toLocaleString()} full-resolution samples over ${duration.toFixed(1)} seconds. RMSE uses the ${runMetrics.measurement_window_s.join("–")} s measurement window. ${manifest.failure_reason ? `Failure: ${manifest.failure_reason}.` : ""}`;
+    const displayRms = replayRms(replay.samples);
+    $("summary").textContent = `${entry.scenario.replaceAll("-"," ")}, seed ${manifest.seed}: ${manifest.status}. ${runMetrics.samples.toLocaleString()} full-resolution samples over ${duration.toFixed(1)} seconds. RMSE uses the ${runMetrics.measurement_window_s.join("–")} s measurement window. The interpolated replay path has a time-weighted RMS target error of ${displayRms.toFixed(4)} m over the displayed interval. ${manifest.failure_reason ? `Failure: ${manifest.failure_reason}.` : ""}`;
     $("events").replaceChildren();
     for (const event of e) {
       const button = document.createElement("button"); button.textContent = `${event.time_s}s · ${event.type.replaceAll("_"," ")}`;
