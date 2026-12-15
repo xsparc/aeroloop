@@ -47,6 +47,11 @@ C++ controller against a CPU rigid body at 200 Hz; `regress` retains five seeds 
 each of three scenarios. See [model assumptions](docs/physics-model.md). These CPU
 results do not satisfy the separate Isaac physics or training gates.
 
+The Python/native controller [resets accumulated effort on rejected samples](docs/evidence/controller-recovery.md).
+`RateController.reset()` also clears state explicitly; rebuild the native library
+after updating so the reset export is available. The C ABI is declared in
+`firmware/control_core/rate_api.h` and has a shared-library regression test.
+
 The optional [Isaac workflow](docs/isaac-next-stage.md) uses an isolated, pinned
 environment. Headless GPU physics and actual PPO training have run successfully:
 the saved policy passed 20/20 held-out hover trials after a fresh-process reload,
