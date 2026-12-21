@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {replayRms,sampleAt,validateReplay} from "./viewer.js";
+import {recordingLoader,replayRms,sampleAt,validateReplay} from "./viewer.js";
 const samples=[{time_s:0,position_m:[0,0,1],target_m:[0,0,1],quaternion_wxyz:[1,0,0,0]},{time_s:1,position_m:[1,0,1],target_m:[1,0,1],quaternion_wxyz:[1,0,0,0]}];
 const replay=()=>({schema_version:1,kind:"recorded_simulation",run_id:"cpu-hover-0-123456abcdef",samples:structuredClone(samples)});
 test("interpolates position without anticipating a target step",()=>{assert.deepEqual(sampleAt(samples,.5).position,[.5,0,1]);assert.deepEqual(sampleAt(samples,.5).target,[0,0,1]);assert.deepEqual(sampleAt(samples,1).target,[1,0,1]);});
@@ -17,4 +17,36 @@ test("integrates irregular intervals without anticipating setpoint changes", () 
   assert.throws(() => replayRms([]));
   assert.throws(() => replayRms([path[0],path[0]]));
   assert.throws(() => replayRms([point(0,0,0),point(1,Number.MAX_VALUE,0)]));
+});
+
+test("changing recording ignores both late files and late checksum failures", async () => {
+  for (const broken of [false, true]) {
+    const pending = [];
+    const load = recordingLoader(path => path.startsWith("old/")
+      ? new Promise((resolve,reject) => pending.push({resolve,reject})) : path);
+    const seen = [];
+    const publish = files => seen.push(files);
+    const fail = error => seen.push(error.message);
+    const old = load("old",publish,fail);
+    await load("new",publish,fail);
+    for (const file of pending) {
+      if (broken) file.reject(Error("old checksum"));
+      else file.resolve("old");
+    }
+    await old;
+    assert.deepEqual(seen,[["new/replay.json","new/metrics.json","new/events.json","new/manifest.json"]]);
+  }
+});
+
+test("a current failed recording blocks publication and allows a retry", async () => {
+  const load = recordingLoader(path => {
+    if (path === "bad/events.json") throw Error("checksum");
+    return path;
+  });
+  const seen = [];
+  const fail = error => seen.push(error.message);
+  await load("bad", () => seen.push("partial"), fail);
+  await load("wrong", () => { throw Error("identity"); }, fail);
+  await load("retry", files => seen.push(files[0]), fail);
+  assert.deepEqual(seen,["checksum","identity","retry/replay.json"]);
 });

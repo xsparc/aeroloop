@@ -40,9 +40,25 @@ export function replayRms(samples) {
 }
 const project = ([e,n,u]) => [400+100*e+75*n, 335+22*e-40*n-100*u];
 
+// Only the current selection may publish evidence or a load error.
+export function recordingLoader(read) {
+  let serial = 0;
+  return async (id, publish, fail) => {
+    const request = ++serial;
+    try {
+      const records = await Promise.all(
+        ["replay.json","metrics.json","events.json","manifest.json"].map(name => read(id + "/" + name))
+      );
+      if (request === serial) publish(records);
+    } catch (error) {
+      if (request === serial) fail(error);
+    }
+  };
+}
+
 async function start() {
   const $ = id => document.getElementById(id);
-  let index, replay, runMetrics, manifest, time = 0, duration = 1, playing = false, previous = null, serial = 0;
+  let index, replay, runMetrics, manifest, time = 0, duration = 1, playing = false, previous = null;
   async function read(name, verified = true) {
     const response = await fetch(name, {cache:"no-store"});
     if (!response.ok) throw Error("Evidence file unavailable");
@@ -68,12 +84,18 @@ async function start() {
     $("error").textContent = `${distance(sample.position,sample.target).toFixed(3)} m`;
   }
   function saveState() { history.replaceState(null,"",`#run=${$("experiment").selectedIndex}&t=${time.toFixed(2)}`); }
-  async function choose(entry, initialTime = 0) {
-    const request = ++serial; pause(); replay = null;
+  const load = recordingLoader(read);
+  function choose(entry, initialTime = 0, remember = false) {
+    pause(); replay = null;
+    $("events").replaceChildren();
     $("play").disabled = $("restart").disabled = $("time").disabled = true;
     $("message").textContent = "Verifying recording checksums…";
-    const [r,m,e,f] = await Promise.all(["replay.json","metrics.json","events.json","manifest.json"].map(name=>read(`${entry.run_id}/${name}`)));
-    if (request !== serial) return;
+    return load(entry.run_id, records => {
+      display(entry, initialTime, records);
+      if (remember) saveState();
+    }, fail);
+  }
+  function display(entry, initialTime, [r,m,e,f]) {
     validateReplay(r);
     if (r.run_id !== entry.run_id || f.run_id !== entry.run_id || f.fixture !== false || f.kind !== "recorded_simulation") throw Error("Recording identity mismatch");
     const flight = r.schema_version >= 2, wind = r.schema_version === 3, contact = [4,5].includes(r.schema_version), windMission = r.schema_version === 5;
@@ -113,7 +135,7 @@ async function start() {
   $("restart").addEventListener("click",()=>{pause();time=0;draw();saveState();});
   $("time").addEventListener("input",()=>{pause();time=Number($("time").value);draw();});
   $("time").addEventListener("change",saveState);
-  $("experiment").addEventListener("change",()=>choose(index.runs[$("experiment").selectedIndex]).then(saveState).catch(fail));
+  $("experiment").addEventListener("change",()=>choose(index.runs[$("experiment").selectedIndex],0,true));
   function tick(now) { if(playing && replay){ if(previous!==null)time=Math.min(duration,time+Math.min(.1,(now-previous)/1000)*Number($("speed").value));previous=now;draw();if(time>=duration){pause();saveState();}}requestAnimationFrame(tick); }
   requestAnimationFrame(tick);
   try {
