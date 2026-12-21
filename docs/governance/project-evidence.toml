@@ -811,3 +811,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-15-portfolio-sweep"
 acceptance_refs = ["README.md"]
 evidence_refs = ["web/viewer.js", "web/viewer.test.mjs"]
+
+[[work_items]]
+id = "AL-RECORDING-SWITCH"
+title = "Isolate replay selection across competing file requests"
+status = "in-progress"
+requirement_ids = ["REQ-REPLAY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-21-portfolio-sweep"
+acceptance_refs = ["README.md"]
+evidence_refs = ["web/viewer.js", "web/viewer.test.mjs"]

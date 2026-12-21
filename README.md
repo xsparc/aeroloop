@@ -197,3 +197,11 @@ position segment while holding the earlier target until its next step.
 This makes irregular sample spacing explicit. Use the separate recorded
 full-resolution measurement window for controller comparisons. Display
 samples can omit fast movement.
+
+### Switching recordings while loading
+
+The static viewer clears event jumps and pauses playback while checking the
+selected recording. A late file or checksum failure from an earlier selection
+cannot replace the current replay or rewrite its shared time link. Errors in
+the selected recording still disable playback. Select another recording to
+retry. The viewer can finish earlier network requests in the background.
