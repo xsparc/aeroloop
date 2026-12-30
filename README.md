@@ -205,3 +205,11 @@ selected recording. A late file or checksum failure from an earlier selection
 cannot replace the current replay or rewrite its shared time link. Errors in
 the selected recording still disable playback. Select another recording to
 retry. The viewer can finish earlier network requests in the background.
+
+### Inspecting target changes
+
+In the static recording viewer, Previous target and Next target pause at
+the nearest earlier or later sample where any target coordinate changed.
+The URL preserves the sample time, including sub-centisecond transitions.
+An unchanged hover has no jumps. For a moving reference these controls
+step through recorded changes, independent of the event log.
