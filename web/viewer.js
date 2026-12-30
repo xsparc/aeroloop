@@ -18,6 +18,18 @@ export function sampleAt(samples, time) {
   const mix = b.time_s === a.time_s ? 0 : Math.max(0, Math.min(1, (time-a.time_s)/(b.time_s-a.time_s)));
   return {position: a.position_m.map((v,i) => v+(b.position_m[i]-v)*mix), target: a.target_m, index: low};
 }
+// Validated replays hold a target until the next sample. Skip unchanged
+// targets and never wrap or return the cursor's own boundary.
+export function adjacentTarget(samples, time, direction) {
+  if (!Number.isFinite(time) || ![-1,1].includes(direction)) throw Error("Invalid seek");
+  const start = direction === 1 ? 1 : samples.length-1;
+  for (let i=start; i>0 && i<samples.length; i+=direction) {
+    const current = samples[i];
+    if ((current.time_s-time)*direction > 0 &&
+        current.target_m.some((v,k)=>v !== samples[i-1].target_m[k])) return current.time_s;
+  }
+  return null;
+}
 const distance = (a,b) => Math.hypot(...a.map((v,i)=>v-b[i]));
 // Integrate squared distance for the same piecewise-linear path and held
 // target used by sampleAt. A step belongs to the following interval.
@@ -72,7 +84,21 @@ async function start() {
     return JSON.parse(text);
   }
   function pause() { playing = false; previous = null; $("play").textContent = "Play replay"; }
+  const jumps = [["previous-target",-1],["next-target",1]];
+  function updateJumps() {
+    for (const [id,direction] of jumps)
+      $(id).disabled = !replay || adjacentTarget(replay.samples,time,direction) === null;
+  }
+  for (const [id,direction] of jumps) {
+    $(id).addEventListener("click",()=>{
+      if (!replay) return;
+      const boundary = adjacentTarget(replay.samples,time,direction);
+      if (boundary === null) return;
+      pause(); time=boundary; draw(); saveState();
+    });
+  }
   function draw() {
+    updateJumps();
     if (!replay) return;
     const sample = sampleAt(replay.samples, time);
     const [x,y] = project(sample.position), [tx,ty] = project(sample.target);
@@ -83,10 +109,10 @@ async function start() {
     $("time").value = time; $("clock").textContent = `${time.toFixed(2)} / ${duration.toFixed(2)} s`;
     $("error").textContent = `${distance(sample.position,sample.target).toFixed(3)} m`;
   }
-  function saveState() { history.replaceState(null,"",`#run=${$("experiment").selectedIndex}&t=${time.toFixed(2)}`); }
+  function saveState() { history.replaceState(null,"",`#run=${$("experiment").selectedIndex}&t=${time}`); }
   const load = recordingLoader(read);
   function choose(entry, initialTime = 0, remember = false) {
-    pause(); replay = null;
+    pause(); replay = null; updateJumps();
     $("events").replaceChildren();
     $("play").disabled = $("restart").disabled = $("time").disabled = true;
     $("message").textContent = "Verifying recording checksums…";
@@ -130,7 +156,7 @@ async function start() {
     $("plot-max").textContent = max.toFixed(2); $("plot-end").textContent = `${duration} s`;
     draw();
   }
-  function fail(error) { pause(); replay=null; $("play").disabled=$("restart").disabled=$("time").disabled=true; $("message").textContent = `Replay unavailable: ${error.message}`; }
+  function fail(error) { pause(); replay=null; updateJumps(); $("play").disabled=$("restart").disabled=$("time").disabled=true; $("message").textContent = `Replay unavailable: ${error.message}`; }
   $("play").addEventListener("click",()=>{if(!replay)return; if(playing){pause();saveState();} else{if(time>=duration)time=0;playing=true;previous=null;$("play").textContent="Pause replay";}});
   $("restart").addEventListener("click",()=>{pause();time=0;draw();saveState();});
   $("time").addEventListener("input",()=>{pause();time=Number($("time").value);draw();});

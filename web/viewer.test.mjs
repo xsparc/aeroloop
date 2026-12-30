@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {recordingLoader,replayRms,sampleAt,validateReplay} from "./viewer.js";
+import {adjacentTarget,recordingLoader,replayRms,sampleAt,validateReplay} from "./viewer.js";
 const samples=[{time_s:0,position_m:[0,0,1],target_m:[0,0,1],quaternion_wxyz:[1,0,0,0]},{time_s:1,position_m:[1,0,1],target_m:[1,0,1],quaternion_wxyz:[1,0,0,0]}];
 const replay=()=>({schema_version:1,kind:"recorded_simulation",run_id:"cpu-hover-0-123456abcdef",samples:structuredClone(samples)});
 test("interpolates position without anticipating a target step",()=>{assert.deepEqual(sampleAt(samples,.5).position,[.5,0,1]);assert.deepEqual(sampleAt(samples,.5).target,[0,0,1]);assert.deepEqual(sampleAt(samples,1).target,[1,0,1]);});
@@ -49,4 +49,21 @@ test("a current failed recording blocks publication and allows a retry", async (
   await load("wrong", () => { throw Error("identity"); }, fail);
   await load("retry", files => seen.push(files[0]), fail);
   assert.deepEqual(seen,["checksum","identity","retry/replay.json"]);
+});
+
+test("target seeks land on the held value, including the final sample",()=>{
+  const point=(time_s,target_m)=>({time_s,target_m,position_m:[0,0,0]});
+  const path=[point(0,[0,0,1]),point(.1,[0,0,1]),point(.117,[1,2,1]),
+              point(.4,[1,2,1]),point(1,[1,2,0])];
+  assert.equal(adjacentTarget(path,0,-1),null);
+  const first=adjacentTarget(path,0,1);
+  assert.equal(first,.117);
+  assert.deepEqual(sampleAt(path,first).target,[1,2,1]);
+  assert.equal(adjacentTarget(path,first,-1),null);
+  assert.equal(adjacentTarget(path,first,1),1);
+  assert.equal(adjacentTarget(path,1,-1),first);
+  assert.equal(adjacentTarget(path,1,1),null);
+  assert.equal(adjacentTarget(path.slice(0,2),0,1),null);
+  assert.throws(()=>adjacentTarget(path,NaN,1));
+  assert.throws(()=>adjacentTarget(path,0,0));
 });
